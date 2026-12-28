@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import '../models/store_models.dart';
 import '../models/user_profile.dart';
 import '../theme/joggie_theme.dart';
 import '../widgets/joggie_widgets.dart';
+import 'cart_screen.dart';
+import 'diet_calculator_screen.dart';
+import 'food_logging_screen.dart';
 import 'gender_age_screen.dart';
+import 'gym_store_screen.dart';
 import 'weekly_workout_plan_screen.dart';
 
 /// Frame 07 — Home Dashboard screen with floating dark bottom navigation bar.
@@ -29,20 +34,49 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     return 'GOOD EVENING';
   }
 
+  void _openDietCalculator() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DietCalculatorScreen(
+          onOpenFoodLogger: () => setState(() => _navIndex = 2),
+        ),
+      ),
+    );
+  }
+
   void _showQuickLogMealSheet(UserProfileState profile) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         final meals = [
-          ('1 plate Daal Bhat Tarkari', 520),
-          ('2 boiled eggs & oats', 290),
-          ('Whey protein shake', 140),
+          (
+            title: '1 plate Daal Bhat Tarkari',
+            kcal: 680,
+            protein: 20.0,
+            carbs: 112.0,
+            fat: 15.0,
+          ),
+          (
+            title: '2 boiled eggs & oats',
+            kcal: 401,
+            protein: 21.6,
+            carbs: 43.2,
+            fat: 15.1,
+          ),
+          (
+            title: 'Whey protein shake',
+            kcal: 130,
+            protein: 24.0,
+            carbs: 3.5,
+            fat: 2.0,
+          ),
         ];
-        return Padding(
+        return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -58,7 +92,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Tap a meal to update your daily calorie goal progress.',
+                'Tap a meal to update your daily calorie goal & macro progress.',
                 style: TextStyle(
                   fontSize: 13,
                   color: JoggieColors.textSecondary,
@@ -82,10 +116,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     ),
                   ),
                   title: Text(
-                    meal.$1,
+                    meal.title,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'P ${meal.protein.round()}g • C ${meal.carbs.round()}g • F ${meal.fat.round()}g',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: JoggieColors.textSecondary,
                     ),
                   ),
                   trailing: Container(
@@ -98,7 +139,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      '+${meal.$2} kcal',
+                      '+${meal.kcal} kcal',
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
@@ -107,10 +148,25 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     ),
                   ),
                   onTap: () {
-                    profile.addQuickCalories(meal.$2);
+                    profile.addQuickMeal(
+                      title: meal.title,
+                      kcal: meal.kcal,
+                      protein: meal.protein,
+                      carbs: meal.carbs,
+                      fat: meal.fat,
+                    );
                     Navigator.of(ctx).pop();
                   },
                 ),
+              ),
+              const SizedBox(height: 10),
+              PrimaryLimeButton(
+                label: 'OPEN FULL FOOD LOGGER',
+                height: 48,
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  setState(() => _navIndex = 2);
+                },
               ),
             ],
           ),
@@ -134,24 +190,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               children: [
                 _buildHomeContent(profile),
                 const WeeklyWorkoutPlanScreen(),
-                _DashboardPlaceholderTab(
-                  title: 'NEPALI FOOD & MACRO TRACKER',
-                  subtitle:
-                      'Logged ${profile.consumedCalories} / ${profile.dailyCalorieGoal} kcal today. Try logging Daal, Bhat, or Tarkari.',
-                  icon: Icons.restaurant_rounded,
-                  actionLabel: 'LOG A MEAL',
-                  onAction: () => _showQuickLogMealSheet(profile),
-                ),
-                _DashboardPlaceholderTab(
-                  title: 'JOGGIE GYM STORE',
-                  subtitle:
-                      'Supplements, resistance bands, lifting belts, and activewear with live order tracking.',
-                  icon: Icons.shopping_bag_outlined,
-                  actionLabel: 'BACK TO HOME',
-                  onAction: () => setState(() => _navIndex = 0),
-                ),
+                const FoodLoggingScreen(),
+                const GymStoreScreen(),
                 _ProfileSummaryTab(
                   profile: profile,
+                  onOpenDietCalculator: _openDietCalculator,
                   onEditOnboarding: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -171,6 +214,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 top: false,
                 child: _FloatingBottomNavBar(
                   selectedIndex: _navIndex,
+                  cartItemCount: profile.cartItemCount,
                   onTap: (index) => setState(() => _navIndex = index),
                 ),
               ),
@@ -279,7 +323,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Daily Calorie Goal Card
+          // Daily Calorie Goal Card (links to Diet Calculator & Food Logger)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(18),
@@ -303,22 +347,37 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         color: JoggieColors.textSecondary,
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: JoggieColors.border),
-                      ),
-                      child: Text(
-                        '${profile.goal.title} • ${profile.workoutDays}d/wk',
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: JoggieColors.textSecondary,
+                    GestureDetector(
+                      key: const ValueKey('home-bmr-pill'),
+                      onTap: _openDietCalculator,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: JoggieColors.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${profile.goal.title} • ${profile.workoutDays}d/wk',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: JoggieColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.tune_rounded,
+                              size: 12,
+                              color: JoggieColors.textPrimary,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -397,6 +456,29 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         current: profile.consumedFatGrams,
                         target: profile.targetFatGrams,
                         barColor: JoggieColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _HomeInlineChip(
+                        key: const ValueKey('home-open-diet-calc'),
+                        icon: Icons.calculate_outlined,
+                        label: 'BMR ${profile.bmr.round()} • Edit Goal',
+                        onTap: _openDietCalculator,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _HomeInlineChip(
+                        key: const ValueKey('home-open-food-log'),
+                        icon: Icons.restaurant_rounded,
+                        label: 'Log Food (${profile.loggedMeals.length})',
+                        isLime: true,
+                        onTap: () => setState(() => _navIndex = 2),
                       ),
                     ),
                   ],
@@ -502,7 +584,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                               end: Alignment.centerRight,
                               colors: [
                                 JoggieColors.darkCard,
-                                JoggieColors.darkCard.withOpacity(0.15),
+                                JoggieColors.darkCard.withValues(alpha: 0.15),
                               ],
                             ),
                           ),
@@ -569,6 +651,306 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               );
             }).toList(),
           ),
+          const SizedBox(height: 24),
+
+          // Quick Access Hub connecting Diet Calculator, Food Logger, and Gym Store
+          const Text(
+            'NUTRITION & GYM STORE',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: JoggieColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _QuickFeatureCard(
+                  key: const ValueKey('home-card-diet'),
+                  icon: Icons.calculate_rounded,
+                  title: 'Diet Calculator',
+                  subtitle:
+                      'BMR ${profile.bmr.round()} • TDEE ${profile.tdee.round()}',
+                  badge: 'BMR / TDEE',
+                  onTap: _openDietCalculator,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _QuickFeatureCard(
+                  key: const ValueKey('home-card-food'),
+                  icon: Icons.restaurant_menu_rounded,
+                  title: 'Food Logger',
+                  subtitle:
+                      '${_formatNumber(profile.consumedCalories)} kcal logged today',
+                  badge: 'NEPALI NLP',
+                  onTap: () => setState(() => _navIndex = 2),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _StoreSpotlightCard(
+            itemCount: profile.cartItemCount,
+            subtotalNpr: profile.cartSubtotalNpr,
+            onBrowseStore: () => setState(() => _navIndex = 3),
+            onOpenCart: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CartScreen()),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeInlineChip extends StatelessWidget {
+  const _HomeInlineChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isLime = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isLime;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: isLime ? JoggieColors.limeSoft : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isLime ? JoggieColors.limeMuted : JoggieColors.border,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15, color: JoggieColors.textPrimary),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: JoggieColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickFeatureCard extends StatelessWidget {
+  const _QuickFeatureCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: JoggieColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: JoggieColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: JoggieColors.lime,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 19,
+                    color: JoggieColors.textPrimary,
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    badge,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      color: JoggieColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+                color: JoggieColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: JoggieColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StoreSpotlightCard extends StatelessWidget {
+  const _StoreSpotlightCard({
+    required this.itemCount,
+    required this.subtotalNpr,
+    required this.onBrowseStore,
+    required this.onOpenCart,
+  });
+
+  final int itemCount;
+  final int subtotalNpr;
+  final VoidCallback onBrowseStore;
+  final VoidCallback onOpenCart;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: JoggieColors.darkCard,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: const Color(0xFF232730),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.shopping_bag_rounded,
+              color: JoggieColors.lime,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'JOGGIE GYM STORE',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  itemCount > 0
+                      ? '$itemCount item(s) in cart • ${GymStoreCatalog.formatNpr(subtotalNpr)}'
+                      : 'Whey, dumbbells, belts & activewear',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFFA1A7B3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('home-open-store'),
+            onPressed: onBrowseStore,
+            style: TextButton.styleFrom(
+              backgroundColor: JoggieColors.lime,
+              foregroundColor: JoggieColors.textPrimary,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'SHOP',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+            ),
+          ),
+          if (itemCount > 0) ...[
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: onOpenCart,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF262A34),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'CART ($itemCount)',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -633,10 +1015,12 @@ class _MacroMiniBar extends StatelessWidget {
 class _FloatingBottomNavBar extends StatelessWidget {
   const _FloatingBottomNavBar({
     required this.selectedIndex,
+    required this.cartItemCount,
     required this.onTap,
   });
 
   final int selectedIndex;
+  final int cartItemCount;
   final ValueChanged<int> onTap;
 
   @override
@@ -657,7 +1041,7 @@ class _FloatingBottomNavBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.18),
+            color: Colors.black.withValues(alpha: 0.18),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -668,14 +1052,44 @@ class _FloatingBottomNavBar extends StatelessWidget {
         children: List.generate(items.length, (index) {
           final active = index == selectedIndex;
           return GestureDetector(
+            key: ValueKey('bottom-nav-$index'),
             behavior: HitTestBehavior.opaque,
             onTap: () => onTap(index),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Icon(
-                items[index].icon,
-                size: 24,
-                color: active ? JoggieColors.lime : const Color(0xFF7D8390),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    items[index].icon,
+                    size: 24,
+                    color:
+                        active ? JoggieColors.lime : const Color(0xFF7D8390),
+                  ),
+                  if (index == 3 && cartItemCount > 0)
+                    Positioned(
+                      right: -6,
+                      top: -4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4.5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: JoggieColors.lime,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '$cartItemCount',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                            color: JoggieColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           );
@@ -685,81 +1099,15 @@ class _FloatingBottomNavBar extends StatelessWidget {
   }
 }
 
-class _DashboardPlaceholderTab extends StatelessWidget {
-  const _DashboardPlaceholderTab({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 110),
-      child: Center(
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: JoggieColors.surface,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: const BoxDecoration(
-                  color: JoggieColors.limeSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 28, color: JoggieColors.textPrimary),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 20),
-              PrimaryLimeButton(
-                label: actionLabel,
-                onPressed: onAction,
-                height: 48,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ProfileSummaryTab extends StatelessWidget {
   const _ProfileSummaryTab({
     required this.profile,
+    required this.onOpenDietCalculator,
     required this.onEditOnboarding,
   });
 
   final UserProfileState profile;
+  final VoidCallback onOpenDietCalculator;
   final VoidCallback onEditOnboarding;
 
   @override
@@ -792,21 +1140,47 @@ class _ProfileSummaryTab extends StatelessWidget {
                     '${profile.gender.label}, ${profile.age} yrs'),
                 _StatRow('Height & Weight',
                     '${profile.heightCm} cm • ${profile.weightKg} kg'),
-                _StatRow('BMI', profile.bmi.toStringAsFixed(1)),
+                _StatRow('BMI',
+                    '${profile.bmi.toStringAsFixed(1)} (${profile.bmiCategory})'),
                 _StatRow(
                     'BMR (Mifflin-St Jeor)', '${profile.bmr.round()} kcal/day'),
+                _StatRow('TDEE (Maintenance)',
+                    '${profile.tdee.round()} kcal/day'),
                 _StatRow(
                     'Daily Target', '${profile.dailyCalorieGoal} kcal/day'),
                 _StatRow('Goal & Split',
                     '${profile.goal.title} • ${profile.workoutDays} Days/wk'),
+                _StatRow('Store Orders', '${profile.orders.length} placed'),
                 _StatRow('Focus Area', profile.focusArea.label, isLast: true),
               ],
             ),
           ),
           const SizedBox(height: 18),
           PrimaryLimeButton(
-            label: 'UPDATE BODY DETAILS',
-            onPressed: onEditOnboarding,
+            label: 'OPEN DIET & BMR CALCULATOR',
+            onPressed: onOpenDietCalculator,
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: OutlinedButton(
+              onPressed: onEditOnboarding,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: JoggieColors.textPrimary,
+                side: const BorderSide(color: JoggieColors.border),
+                backgroundColor: Colors.white,
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.7,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text('UPDATE BODY DETAILS'),
+            ),
           ),
         ],
       ),

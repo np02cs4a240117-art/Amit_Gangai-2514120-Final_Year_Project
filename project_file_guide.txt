@@ -1,0 +1,445 @@
+JOGGIE FITNESS - PROJECT FILE GUIDE
+==================================
+
+PROJECT OVERVIEW
+----------------
+Joggie Fitness is a Flutter fitness mobile app. It includes onboarding, sign-in,
+workout planning, BMR/TDEE/BMI calculations, meal logging, and a gym store.
+
+ENTRY POINT
+-----------
+lib/main.dart
+- Starts the application with main().
+- Creates JoggieApp.
+- Applies the Joggie theme.
+- Provides UserProfileState globally through JoggieStateScope.
+- Opens WelcomeScreen first.
+
+CONFIGURATION AND ASSETS
+------------------------
+pubspec.yaml
+- Defines the Flutter project name, package name, Flutter dependencies, and assets.
+
+assets/images/
+- Contains athlete artwork and gym store product images.
+
+THEME
+-----
+lib/theme/joggie_theme.dart
+- Defines JoggieColors.
+- Defines the lime, dark, surface, border, and text colors.
+- Defines the shared light ThemeData used by the app.
+
+SHARED MODELS
+-------------
+lib/models/user_profile.dart
+- Stores shared user profile and app state.
+- Contains gender, age, height, weight, fitness goal, experience, workout days,
+  activity level, and body focus area.
+- Calculates BMR using Mifflin-St Jeor.
+- Calculates TDEE, daily calorie goal, BMI, water target, and macros.
+- Stores logged meals, cart items, favourites, and placed orders.
+- Provides JoggieStateScope for sharing state across all screens.
+
+lib/models/nutrition_models.dart
+- Defines MealType, nutrition records, parsed food items, and logged meal entries.
+- LocalFoodParser contains Nepalese and gym food sample data.
+- Parses text such as "2 plates bhat and 1 bowl daal" into calories and macros.
+
+lib/models/store_models.dart
+- Defines store categories, gym products, cart items, and store orders.
+- Contains the sample gym store product catalog.
+- Stores product price, rating, stock, variant, seller, description, and asset path.
+
+REUSABLE WIDGETS
+----------------
+lib/widgets/joggie_widgets.dart
+- Contains reusable UI components.
+- Includes JoggieLogo, primary lime button, onboarding progress header,
+  onboarding footer buttons, athlete artwork, body diagram, and product image.
+
+SCREEN FILES
+------------
+lib/screens/welcome_screen.dart
+- Shows the first welcome screen.
+- Provides sign-in or skip navigation.
+
+lib/screens/sign_in_screen.dart
+- Provides email/password sign-in UI.
+- Updates the shared user name and email after sign-in.
+
+lib/screens/gender_age_screen.dart
+- Lets the user select gender and age.
+- Updates the shared profile state.
+
+lib/screens/height_weight_screen.dart
+- Lets the user enter or adjust height and weight.
+- Updates BMI-related shared state.
+
+lib/screens/goal_workout_days_screen.dart
+- Lets the user choose weight loss, muscle gain, or general fitness.
+- Lets the user select weekly workout days.
+
+lib/screens/body_focus_screen.dart
+- Lets the user select a body focus area:
+  chest, arms, back, stomach, or legs.
+
+lib/screens/home_dashboard_screen.dart
+- Main dashboard after onboarding.
+- Shows greeting, calorie progress, macros, workout spotlight, and store spotlight.
+- Contains bottom navigation for Home, Workout, Food, Store, and Profile.
+- Provides quick meal logging.
+
+lib/screens/weekly_workout_plan_screen.dart
+- Displays a weekly workout calendar.
+- Shows workout exercises, recovery days, weekly goals, and exercise details.
+- Tailors the plan to the selected body focus area.
+
+lib/screens/diet_calculator_screen.dart
+- Displays BMR, TDEE, adjusted calorie goal, BMI, macros, and water target.
+- Allows the user to change fitness goal and view updated calculations.
+
+lib/screens/food_logging_screen.dart
+- Allows text-based meal entry.
+- Parses meals into detected calories and macronutrients.
+- Lets the user log meals as breakfast, lunch, snack, or dinner.
+- Updates daily calorie and macro totals.
+
+lib/screens/gym_store_screen.dart
+- Displays gym products.
+- Supports category filtering, search, and favourites.
+- Opens product details.
+
+lib/screens/product_detail_screen.dart
+- Shows product information, highlights, variants, price, and stock.
+- Allows the user to select a variant and quantity.
+- Adds the selected product to the cart.
+
+lib/screens/cart_screen.dart
+- Displays selected cart items.
+- Supports quantity changes and item removal.
+- Calculates subtotal, discount, delivery, and total.
+- Places an order and shows the delivery timeline.
+
+BACKEND
+-------
+backend/main.py
+- Minimal FastAPI server.
+- Provides a health endpoint at GET /health.
+- Currently returns {"status": "ok"}.
+- It is not yet connected to the Flutter app.
+
+backend/README.md
+- Documents how to create a virtual environment and run the FastAPI server.
+
+backend/requirements.txt
+- Lists Python dependencies required for the backend.
+
+TESTS
+-----
+test/widget_test.dart
+- Tests BMR, TDEE, and calorie goals.
+- Tests the local Nepalese food parser.
+- Tests onboarding navigation.
+- Tests the workout plan.
+- Tests the diet calculator.
+- Tests food logging updates.
+- Tests gym store product details and cart checkout.
+
+GENERATED AND BUILT FILES
+------------------------
+build/
+- Generated Flutter build/cache output.
+- Normally should not be edited manually.
+
+web/
+- Flutter web platform files and icons.
+- Includes index.html and the generated web bootstrap assets.
+
+README.md
+- Basic Flutter project introduction and standard Flutter setup links.
+
+APP FLOW
+--------
+main.dart
+  -> Welcome
+  -> Sign In
+  -> Gender and Age
+  -> Height and Weight
+  -> Goal and Workout Days
+  -> Body Focus Area
+  -> Home Dashboard
+       -> Weekly Workout
+       -> Food and Macro Logger
+       -> Gym Store
+       -> Profile
+
+
+DETAILED PROJECT WORKFLOW
+=========================
+
+1. APPLICATION START
+--------------------
+pubspec.yaml
+  -> Loads Flutter dependencies and assets.
+
+lib/main.dart
+  -> Calls main() and runApp(JoggieApp).
+  -> Creates UserProfileState.
+  -> Wraps the complete app in JoggieStateScope.
+  -> Applies JoggieTheme.light.
+  -> Opens lib/screens/welcome_screen.dart.
+
+Flow:
+pubspec.yaml -> main.dart -> JoggieApp -> JoggieStateScope -> WelcomeScreen
+
+
+2. WELCOME AND SIGN-IN WORKFLOW
+-------------------------------
+lib/screens/welcome_screen.dart
+  -> Displays the Joggie welcome screen.
+  -> "Skip" or "Get Started" opens SignInScreen.
+
+lib/screens/sign_in_screen.dart
+  -> Reads email and optional name from the form.
+  -> Calls JoggieStateScope.of(context).updateAuth(...).
+  -> Navigation continues to GenderAgeScreen.
+
+Flow:
+WelcomeScreen -> SignInScreen -> updateAuth() -> GenderAgeScreen
+
+
+3. ONBOARDING WORKFLOW
+----------------------
+lib/screens/gender_age_screen.dart
+  -> Reads shared UserProfileState.
+  -> setGender(...) updates gender.
+  -> setAge(...) updates age.
+  -> Opens HeightWeightScreen.
+
+lib/screens/height_weight_screen.dart
+  -> setHeightCm(...) updates height.
+  -> setWeightKg(...) updates weight.
+  -> Opens GoalWorkoutDaysScreen.
+
+lib/screens/goal_workout_days_screen.dart
+  -> setGoal(...) updates fitness goal.
+  -> setWorkoutDays(...) updates workout frequency.
+  -> setWorkoutDays() also changes activity level.
+  -> Opens BodyFocusScreen.
+
+lib/screens/body_focus_screen.dart
+  -> setFocusArea(...) updates selected body area.
+  -> Opens HomeDashboardScreen.
+
+Flow:
+GenderAgeScreen
+  -> HeightWeightScreen
+  -> GoalWorkoutDaysScreen
+  -> BodyFocusScreen
+  -> HomeDashboardScreen
+
+All onboarding values are stored in UserProfileState inside
+lib/models/user_profile.dart.
+
+
+4. SHARED STATE WORKFLOW
+------------------------
+lib/main.dart
+  -> Creates one UserProfileState object.
+  -> Sends it to every descendant through JoggieStateScope.
+
+UserProfileState
+  -> Stores profile data.
+  -> Stores logged meals.
+  -> Stores cart and favourites.
+  -> Stores placed orders.
+  -> Calls notifyListeners() after state changes.
+
+Screens call JoggieStateScope.of(context) to:
+  -> Read the latest profile values.
+  -> Update profile values.
+  -> Rebuild widgets automatically through inherited state notification.
+
+Example:
+HomeDashboardScreen
+  -> profile.setGoal()
+  -> UserProfileState.notifyListeners()
+  -> All dependent screens rebuild with the updated goal.
+
+
+5. CALCULATED FITNESS WORKFLOW
+------------------------------
+lib/models/user_profile.dart
+  -> bmr getter uses Mifflin-St Jeor formula.
+  -> tdee getter combines BMR and activityMultiplier.
+  -> dailyCalorieGoal applies goal adjustment.
+  -> bmi getter calculates weight divided by height squared.
+  -> targetProteinGrams, targetFatGrams, and targetCarbsGrams calculate macros.
+
+lib/screens/diet_calculator_screen.dart
+  -> Reads profile.bmr.
+  -> Reads profile.tdee.
+  -> Reads profile.dailyCalorieGoal.
+  -> Reads profile.bmi and macro targets.
+  -> Changes goal through setGoal().
+  -> Rebuilds calories and macro values.
+
+Flow:
+Height/weight/age/gender/activity/goal
+  -> UserProfileState
+  -> BMR -> TDEE -> daily calorie goal
+  -> DietCalculatorScreen/HomeDashboardScreen
+
+
+6. FOOD LOGGING WORKFLOW
+------------------------
+lib/models/nutrition_models.dart
+  -> LocalFoodParser.parseSentence() scans entered text.
+  -> Finds matching food names and quantities.
+  -> Creates ParsedFoodItem objects.
+
+lib/screens/food_logging_screen.dart
+  -> Accepts text such as "2 plates bhat and 1 bowl daal".
+  -> Calls LocalFoodParser.parseSentence().
+  -> Shows detected calories and macros.
+  -> Calls profile.logMeal(...) when the user logs the meal.
+
+lib/models/user_profile.dart
+  -> logMeal() creates a LoggedMealEntry.
+  -> Inserts it at the beginning of _loggedMeals.
+  -> Calls notifyListeners().
+
+lib/screens/home_dashboard_screen.dart
+  -> Reads consumedCalories.
+  -> Reads consumedProteinGrams.
+  -> Reads consumedCarbsGrams.
+  -> Reads consumedFatGrams.
+  -> Updates calorie and macro progress.
+
+Flow:
+Food text -> LocalFoodParser -> ParsedFoodItem list
+  -> profile.logMeal()
+  -> LoggedMealEntry
+  -> consumed totals
+  -> HomeDashboardScreen/FoodLoggingScreen
+
+Quick meal flow:
+HomeDashboardScreen quick meal sheet
+  -> profile.addQuickMeal()
+  -> profile.logMeal()
+  -> logged meals update
+  -> dashboard progress updates
+
+
+7. WORKOUT WORKFLOW
+-------------------
+lib/screens/goal_workout_days_screen.dart
+  -> Sets workoutDays and activityLevel in UserProfileState.
+
+lib/screens/body_focus_screen.dart
+  -> Sets focusArea in UserProfileState.
+
+lib/models/user_profile.dart
+  -> Provides workoutDays and focusArea.
+
+lib/screens/weekly_workout_plan_screen.dart
+  -> Reads workoutDays.
+  -> Reads focusArea.
+  -> Builds weekly workout/recovery schedule.
+  -> Displays exercises and workout summary.
+
+lib/screens/home_dashboard_screen.dart
+  -> Reads profile.focusArea.
+  -> Displays the matching featured workout title and metadata.
+
+Flow:
+GoalWorkoutDaysScreen -> workoutDays
+BodyFocusScreen -> focusArea
+  -> UserProfileState
+  -> WeeklyWorkoutPlanScreen
+  -> HomeDashboard featured workout
+
+
+8. GYM STORE WORKFLOW
+---------------------
+lib/models/store_models.dart
+  -> GymStoreCatalog contains products.
+  -> GymProduct stores product details and variants.
+  -> CartItem stores product, selected variant, and quantity.
+  -> StoreOrder stores order details and delivery status.
+
+lib/screens/gym_store_screen.dart
+  -> Reads GymStoreCatalog.products.
+  -> Filters products by category or search.
+  -> Reads favourites from profile.favoriteProductIds.
+  -> Calls profile.toggleFavorite() for favourites.
+  -> Opens GymProduct screen for a selected product.
+
+lib/screens/product_detail_screen.dart
+  -> Displays product information.
+  -> Selects a variant.
+  -> Selects quantity.
+  -> Calls profile.addToCart(...).
+
+lib/models/user_profile.dart
+  -> addToCart() creates or updates a CartItem.
+  -> Calls notifyListeners().
+
+lib/screens/cart_screen.dart
+  -> Reads profile.cartItems.
+  -> Calls updateCartQuantity() or removeFromCart().
+  -> Calls placeOrder().
+
+lib/models/user_profile.dart
+  -> placeOrder() calculates total.
+  -> Creates a StoreOrder.
+  -> Inserts the order at the beginning of _orders.
+  -> Clears _cartItems.
+  -> Calls notifyListeners().
+
+Flow:
+GymStoreScreen
+  -> ProductDetailScreen
+  -> addToCart()
+  -> UserProfileState.cartItems
+  -> CartScreen
+  -> update quantity/remove item
+  -> placeOrder()
+  -> StoreOrder
+  -> cart cleared
+  -> delivery timeline displayed
+
+
+9. HOME DASHBOARD NAVIGATION WORKFLOW
+-------------------------------------
+lib/screens/home_dashboard_screen.dart
+  -> Holds _navIndex for the bottom navigation selection.
+  -> Uses IndexedStack to keep each tab available.
+
+Index 0: Home content
+Index 1: WeeklyWorkoutPlanScreen
+Index 2: FoodLoggingScreen
+Index 3: GymStoreScreen
+Index 4: ProfileSummaryTab
+
+Each tab reads the same profile object through
+JoggieStateScope.of(context).
+
+
+10. BACKEND STATUS
+------------------
+lib/ (Flutter frontend)
+  -> Uses local Dart models and local in-memory state.
+  -> Does not call the FastAPI backend yet.
+
+backend/main.py
+  -> Defines the FastAPI app.
+  -> Provides GET /health.
+  -> Returns {"status": "ok"}.
+
+backend/README.md
+  -> Documents local FastAPI startup.
+
+There is currently no HTTP package in pubspec.yaml, and no API client
+layer in lib/. Therefore, frontend state and backend state are separate.

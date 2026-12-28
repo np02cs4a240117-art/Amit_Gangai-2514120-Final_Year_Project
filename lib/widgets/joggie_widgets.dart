@@ -499,3 +499,45 @@ class BodyFocusMiniIcon extends StatelessWidget {
     );
   }
 }
+
+/// Shop product image with smooth fallback icon rendering.
+class ProductImage extends StatelessWidget {
+  const ProductImage({
+    super.key,
+    required this.imageAsset,
+    required this.fallbackIcon,
+    this.fallbackColor = JoggieColors.textPrimary,
+    this.fallbackIconSize = 28,
+    this.borderRadius = 15,
+    this.fit = BoxFit.cover,
+  });
+
+  final String imageAsset;
+  final IconData fallbackIcon;
+  final Color fallbackColor;
+  final double fallbackIconSize;
+  final double borderRadius;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: Image.asset(
+        imageAsset,
+        fit: fit,
+        width: double.infinity,
+        height: double.infinity,
+        errorBuilder: (_, __, ___) {
+          return Center(
+            child: Icon(
+              fallbackIcon,
+              size: fallbackIconSize,
+              color: fallbackColor,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
